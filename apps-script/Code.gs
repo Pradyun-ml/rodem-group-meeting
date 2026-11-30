@@ -396,6 +396,41 @@ function clearIndicoCache() {
 }
 
 /**
+ * Diagnostic: run from the Apps Script editor and read the Execution log.
+ * Checks each layer of the Indico connection separately. Never prints the token.
+ */
+function debugIndico() {
+  var baseUrl = getIndicoBaseUrl();
+  var token = getIndicoApiToken();
+  Logger.log('Base URL: ' + baseUrl + ' | category: ' + getIndicoCategoryId()
+    + ' | token set: ' + (token ? 'yes (' + token.length + ' chars)' : 'NO'));
+
+  function probe(label, url) {
+    var t0 = Date.now();
+    try {
+      var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, validateHttpsCertificates: false, followRedirects: false });
+      var body = res.getContentText();
+      Logger.log(label + ': HTTP ' + res.getResponseCode() + ' in ' + (Date.now() - t0) + 'ms, '
+        + body.length + ' bytes. Start: ' + body.substring(0, 300).replace(/\s+/g, ' '));
+      return body;
+    } catch (e) {
+      Logger.log(label + ': FAILED after ' + (Date.now() - t0) + 'ms: ' + e.message);
+      return null;
+    }
+  }
+
+  probe('1. Control (google.com)', 'https://www.google.com/');
+  probe('2. Indico homepage', baseUrl + '/');
+  probe('3. Export API without token', baseUrl + '/export/categ/' + getIndicoCategoryId() + '.json?from=today&to=%2B180d');
+  var body = probe('4. Export API with token', baseUrl + '/export/categ/' + getIndicoCategoryId() + '.json?from=today&to=%2B180d&ak=' + token);
+  if (body) {
+    try { Logger.log('   -> events returned: ' + (JSON.parse(body).results || []).length); }
+    catch (e) { Logger.log('   -> response is not JSON'); }
+  }
+  probe('5. Indico login page (used for create/update)', baseUrl + '/login/');
+}
+
+/**
  * Safety check: returns true only if dateStr (YYYY-MM-DD) falls on a Monday.
  * All Indico write operations MUST call this to avoid modifying non-meeting events.
  */

@@ -414,7 +414,7 @@ function debugIndico() {
         + body.length + ' bytes. Start: ' + body.substring(0, 300).replace(/\s+/g, ' '));
       return body;
     } catch (e) {
-      Logger.log(label + ': FAILED after ' + (Date.now() - t0) + 'ms: ' + e.message);
+      Logger.log(label + ': FAILED after ' + (Date.now() - t0) + 'ms: ' + redactSecrets(e.message));
       return null;
     }
   }
@@ -453,7 +453,7 @@ function extractIndicoEventId(url) {
  */
 function indicoFailureNotification(action, dateStr, errorMsg) {
   try {
-    var msg = '\u26a0\ufe0f Indico auto-' + action + ' failed for ' + dateStr + ': ' + errorMsg + '. Please handle manually.';
+    var msg = redactSecrets('\u26a0\ufe0f Indico auto-' + action + ' failed for ' + dateStr + ': ' + errorMsg + '. Please handle manually.');
     logAction(getSpreadsheet(), 'indicoError', msg);
     sendSlackWebhook(msg);
   } catch (e) {}
@@ -1919,7 +1919,12 @@ function jsonResponse(obj) {
 
 function logAction(ss, action, details) {
   var logSheet = ss.getSheetByName('Log');
-  logSheet.appendRow([new Date(), action, details]);
+  logSheet.appendRow([new Date(), action, redactSecrets(details)]);
+}
+
+// UrlFetchApp error messages embed the full request URL, including the ?ak= API key.
+function redactSecrets(text) {
+  return String(text == null ? '' : text).replace(/([?&]ak=)[^&\s]+/g, '$1[redacted]');
 }
 
 function formatSheetDate(val) {

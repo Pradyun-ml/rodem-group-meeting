@@ -20,6 +20,20 @@ const API = {
     }
   },
 
+  async fetchIndico() {
+    if (!CONFIG.APPS_SCRIPT_URL) return [];
+    try {
+      const url = `${CONFIG.APPS_SCRIPT_URL}?secret=${encodeURIComponent(CONFIG.SECRET)}&only=indico`;
+      const res = await fetch(url, { redirect: 'follow' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      return data.indicoEvents || [];
+    } catch (err) {
+      console.error('Failed to fetch Indico events:', err);
+      return [];
+    }
+  },
+
   /**
    * POST an action to Apps Script.
    * Content-Type: text/plain to avoid CORS preflight.

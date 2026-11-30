@@ -1050,13 +1050,20 @@ function doGet(e) {
     return jsonResponse({ success: false, error: 'Unauthorized' });
   }
 
+  // Indico can hang ~50s when unreachable from Google, so the live fetch is a
+  // separate request the page makes after rendering the schedule.
+  if (e.parameter.only === 'indico') {
+    return jsonResponse({ success: true, indicoEvents: fetchIndicoEvents() });
+  }
+
   var ss = getSpreadsheet();
   var schedule = readSchedule(ss);
   var members = readMembers(ss);
   var optOuts = readOptOuts(ss);
   var archive = readArchive(ss);
   var pollResponses = readPollResponses(ss);
-  var indicoEvents = fetchIndicoEvents();
+  var cachedIndico = CacheService.getScriptCache().get('indicoEvents');
+  var indicoEvents = cachedIndico ? JSON.parse(cachedIndico) : [];
 
   return jsonResponse({
     success: true,

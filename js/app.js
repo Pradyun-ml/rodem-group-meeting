@@ -127,6 +127,10 @@ document.addEventListener('alpine:init', () => {
       }
 
       this.loading = false;
+
+      if (data && data.schedule && !this.indicoEvents.length) {
+        API.fetchIndico().then(events => { this.indicoEvents = events; });
+      }
     },
 
     // ===== Computed properties =====
